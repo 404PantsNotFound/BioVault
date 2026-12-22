@@ -11,6 +11,7 @@ from functools import wraps
 from config import Config, get_config
 from backend.sensor.manager import SensorManager
 from backend.sensor import SensorException
+from backend.crypto.zk_bridge import BiometricKeyManager
 
 # Configure logging
 logging.basicConfig(
@@ -71,6 +72,9 @@ def create_app(config: Config = None):
         logger.warning("Some sensors failed to initialize")
     
     app.sensor_manager = sensor_manager
+    
+    # Shared across requests so enrolled users can authenticate (in memory only)
+    app.key_manager = BiometricKeyManager()
     
     # Register blueprints
     from backend.api.routes import (
