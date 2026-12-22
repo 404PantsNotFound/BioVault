@@ -9,8 +9,11 @@ from backend.blockchain.connector import BlockchainConnector, ContractConfig
 
 
 @pytest.fixture
-def app():
+def app(monkeypatch):
     app = create_app()
+    # The mock camera rejects about 5% of scans at random, so fix its answer here
+    monkeypatch.setattr(app.sensor_manager.get_liveness_sensor(),
+                        "_perform_liveness_detection", lambda frame: (True, 0.98))
     app.sensor_manager.get_fingerprint_sensor().config.repeat = True
     yield app
     app.sensor_manager.get_fingerprint_sensor().config.repeat = False
