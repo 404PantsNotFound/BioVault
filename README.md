@@ -55,7 +55,7 @@ curl -X POST localhost:5000/api/auth/enroll -H "Content-Type: application/json" 
 curl -X POST localhost:5000/api/auth/authenticate -H "Content-Type: application/json" -d '{"user_id":"demo"}'
 ```
 
-The second call returns `"authenticated": true`. Set `MOCK_FINGERPRINT_REPEAT=False` in `.env` and restart to make every scan a different finger, which is rejected. Enrolled users are kept in memory, so they are lost on restart.
+The second call returns `"authenticated": true`. The simulated camera rejects about 1 scan in 20, so if you see "Liveness detection failed", send it again. Set `MOCK_FINGERPRINT_REPEAT=False` in `.env` and restart to make every scan a different finger, which is rejected. Enrolled users are kept in memory, so they are lost on restart.
 
 ## Tests
 
