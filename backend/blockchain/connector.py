@@ -5,6 +5,7 @@ Web3.py integration for Ethereum smart contracts
 
 import logging
 from typing import Dict, Optional, Tuple
+from urllib.parse import urlsplit
 from web3 import Web3
 from eth_account import Account
 from eth_keys.datatypes import PrivateKey
@@ -40,11 +41,14 @@ class BlockchainConnector:
         self.config = config
         self.w3 = Web3(Web3.HTTPProvider(config.rpc_url))
         
+        # RPC URLs usually contain an API key, so only the host is logged
+        rpc_host = urlsplit(config.rpc_url).hostname
+        
         # Verify connection
         if not self.w3.is_connected():
-            logger.warning(f"Failed to connect to {config.rpc_url}")
+            logger.warning(f"Failed to connect to {rpc_host}")
         else:
-            logger.info(f"Connected to blockchain: {config.rpc_url}")
+            logger.info(f"Connected to blockchain: {rpc_host}")
         
         # Setup account
         if config.private_key:
