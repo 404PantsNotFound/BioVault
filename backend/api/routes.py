@@ -10,7 +10,6 @@ import json
 
 from backend.sensor import SensorCaptureException
 from backend.sensor.manager import SensorManager
-from backend.crypto.zk_bridge import BiometricKeyManager
 from backend.blockchain.connector import BlockchainConnector, BiometricAuthenticator, ContractConfig
 from config import get_config
 
@@ -263,7 +262,7 @@ def enroll():
             }), 400
         
         # Step 2: Generate cryptographic key from biometric
-        key_manager = BiometricKeyManager()
+        key_manager = current_app.key_manager
         enrollment = key_manager.enroll_biometric(user_id, fp_template.template)
         
         if not enrollment:
@@ -372,7 +371,7 @@ def authenticate():
             }), 401
         
         # Step 2: Verify biometric against enrollment
-        key_manager = BiometricKeyManager()
+        key_manager = current_app.key_manager
         verification = key_manager.verify_biometric(user_id, fp_template.template)
         
         if not verification or not verification.get("verified"):

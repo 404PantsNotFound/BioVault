@@ -11,10 +11,8 @@ pycryptodome==3.18.0
 web3==6.11.3
 eth-account==0.10.0
 eth-keys==0.5.0
-
-# Machine Learning (for liveness detection)
-tensorflow-lite==2.14.0
-tensorflow==2.14.0
+eth-typing<5  # web3 6.11 breaks on 5.x
+setuptools<81  # web3 6.11 needs pkg_resources
 
 # ZK-SNARK (later, when needed)
 # snarkjs requires Node.js

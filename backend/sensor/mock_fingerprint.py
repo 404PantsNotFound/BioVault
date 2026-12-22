@@ -21,6 +21,7 @@ class MockFingerprintConfig:
     quality: int = 95
     template_size: int = 256  # AS608 template size
     seed: str = "mock-fingerprint"
+    repeat: bool = False  # True: every capture is the same finger
 
 
 class MockFingerprint(FingerprintSensor):
@@ -83,6 +84,8 @@ class MockFingerprint(FingerprintSensor):
             # Generate deterministic mock template based on timestamp
             timestamp = datetime.now().isoformat()
             seed_data = f"{self.config.seed}-{timestamp}-{self._capture_count}".encode()
+            if self.config.repeat:
+                seed_data = self.config.seed.encode()
             
             # Create template hash
             hash_obj = hashlib.sha256(seed_data)
@@ -137,7 +140,7 @@ class MockFingerprint(FingerprintSensor):
         
         # Simple bit-level similarity
         matching_bits = sum(
-            bin(a ^ b).count('0') 
+            8 - bin(a ^ b).count('1')
             for a, b in zip(template1, template2)
         )
         total_bits = len(template1) * 8

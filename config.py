@@ -23,6 +23,7 @@ class Config:
     # Sensor Configuration
     USE_REAL_SENSOR = os.getenv("USE_REAL_SENSOR", "False").lower() == "true"
     MOCK_FINGERPRINT_QUALITY = int(os.getenv("MOCK_FINGERPRINT_QUALITY", "95"))
+    MOCK_FINGERPRINT_REPEAT = os.getenv("MOCK_FINGERPRINT_REPEAT", "False").lower() == "true"
     MOCK_LIVENESS_SCORE = float(os.getenv("MOCK_LIVENESS_SCORE", "0.98"))
     
     # Flask

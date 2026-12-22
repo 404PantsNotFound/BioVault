@@ -128,7 +128,8 @@ class SensorManager:
     def _create_mock_fingerprint(self) -> FingerprintSensor:
         """Create mock fingerprint sensor"""
         config = MockFingerprintConfig(
-            quality=self.config.MOCK_FINGERPRINT_QUALITY
+            quality=self.config.MOCK_FINGERPRINT_QUALITY,
+            repeat=self.config.MOCK_FINGERPRINT_REPEAT
         )
         return MockFingerprint(config)
     

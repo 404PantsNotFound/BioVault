@@ -153,10 +153,8 @@ class FuzzyCommitmentExtractor(FuzzyExtractor):
         Reproduce cryptographic key from noisy biometric + helper string
         
         Algorithm:
-        1. Apply error correction using helper string
-        2. Hash corrected biometric
-        3. Regenerate key using same derivation as generation
-        4. Verify key integrity
+        1. XOR the biometric with the helper string to recover the key
+        2. Verify the key against the hash stored in the helper string
         
         Args:
             noisy_biometric: Noisy version of enrollment biometric
@@ -166,20 +164,19 @@ class FuzzyCommitmentExtractor(FuzzyExtractor):
             (key: bytes, success: bool)
         """
         try:
-            # Step 1: Extract corrected biometric using helper string
-            corrected_biometric = self._apply_error_correction(
+            # Step 1: Recover the enrolled key using the helper string.
+            # The helper stores (biometric XOR key), so undoing the XOR yields
+            # the key itself, already checked against its stored hash.
+            reproduced_key = self._apply_error_correction(
                 noisy_biometric, 
                 helper_string
             )
             
-            if corrected_biometric is None:
+            if reproduced_key is None:
                 logger.warning("Error correction failed")
                 return b'', False
             
-            # Step 2: Derive key from corrected biometric
-            reproduced_key = self._derive_key_from_biometric(corrected_biometric)
-            
-            # Step 3: Verify key size
+            # Step 2: Verify key size
             if len(reproduced_key) != self.key_size_bytes:
                 logger.error("Reproduced key size mismatch")
                 return b'', False
