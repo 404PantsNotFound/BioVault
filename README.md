@@ -1,96 +1,97 @@
-# BioVault - Zero-Knowledge Biometric Authentication System
+# BioVault
 
-A production-grade zero-knowledge biometric authentication system built with Python, Flask, Circom, and Solidity. Designed for graduation project with hardware integration capabilities (Raspberry Pi 4, AS608 fingerprint sensor, Pi Camera).
+[![Tests](https://github.com/404PantsNotFound/BioVault/actions/workflows/tests.yml/badge.svg)](https://github.com/404PantsNotFound/BioVault/actions/workflows/tests.yml)
 
-## Tech Stack
+A graduation project exploring fingerprint login where the server checks a cryptographic proof instead of a stored fingerprint. It combines a Flask API, a fuzzy-commitment key scheme, a Circom circuit and a Solidity identity registry.
 
-- **Backend:** Python + Flask (REST API)
-- **Sensors:** Mocked AS608 fingerprint sensor + Pi Camera (hardware-ready)
-- **Cryptography:** Fuzzy Extractor (biometric → crypto key)
-- **Zero-Knowledge:** Circom + snarkjs (ZK-SNARKs)
-- **Blockchain:** Solidity 0.8 + Hardhat + web3.py (Ethereum Sepolia)
-- **AI:** TensorFlow Lite (liveness detection CNN)
-- **Frontend:** React (later phase)
+> **Status: working prototype, not production software.** Each part runs and is tested, but they are not joined end to end yet, and the current circuit is not private. See [Known limitations](#known-limitations).
 
-## Project Structure
+## How it works
 
-```
-biovault/
-├── backend/
-│   ├── sensor/         # Mocked AS608 + Pi Camera (hardware-ready)
-│   ├── ai/             # Liveness detection (CNN with TFLite)
-│   ├── crypto/         # Fuzzy extractor + ZKP bridge
-│   ├── blockchain/     # web3.py contract interactions
-│   └── api/            # Flask REST API
-├── circuits/           # Circom ZK circuits
-├── contracts/          # Solidity smart contracts
-├── frontend/           # React UI (phase 2)
-├── tests/              # Test suite
-├── docs/               # Documentation
-└── config.py           # Centralized configuration
+```mermaid
+flowchart LR
+    F[Fingerprint scan] --> K[Fuzzy commitment<br/>derives a key]
+    L[Liveness check] --> A
+    K --> A[Flask API<br/>enroll and authenticate]
+    C[Circom circuit] --> P[Groth16 proof]
+    P --> S[BioVault.sol<br/>register, verify, revoke]
+    A -. not connected yet .-> C
 ```
 
-## Quick Start
+1. **Enroll:** a scan is turned into a 256-bit key and a helper string.
+2. **Authenticate:** a new scan and the helper string must reproduce the same key.
+3. **On chain:** the contract stores a commitment, verifies a Groth16 proof against it and lets the owner revoke it.
 
-### 1. Setup Environment
+## What works today
+
+| Part | Status |
+|---|---|
+| Flask API: enroll, authenticate, sensor and health endpoints | Working, with simulated sensors |
+| Key from fingerprint (fuzzy commitment) | Working for identical scans, no error correction yet |
+| Solidity registry and Groth16 verifier | Working, 11 tests, including a real proof |
+| Circom circuit | Simplified placeholder, with a sample proof the contract accepts. The liveness circuit is unfinished |
+| API to blockchain connection | Not working yet, the function names don't match the contract |
+| Fingerprint sensor (AS608) and Pi Camera | Simulated in this repo, drivers not included |
+| Liveness model | Simulated score, no trained model in this repo |
+
+## Run it
+
+Needs Python 3.11.
 
 ```bash
+git clone https://github.com/404PantsNotFound/BioVault.git
+cd BioVault
+python3.11 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env .env.local
-```
-
-Configure `.env.local` with your settings.
-
-### 2. Enable Mock Sensors (Development)
-
-```bash
-# In .env
-USE_REAL_SENSOR=False
-```
-
-### 3. Run Flask API
-
-```bash
+cp .env.example .env
 python -m backend.api.app
 ```
 
-### 4. Run Tests
+In a second terminal:
 
 ```bash
-pytest tests/ -v --cov=backend
+curl -X POST localhost:5000/api/auth/enroll -H "Content-Type: application/json" -d '{"user_id":"demo"}'
+curl -X POST localhost:5000/api/auth/authenticate -H "Content-Type: application/json" -d '{"user_id":"demo"}'
 ```
 
-## Development Roadmap
+The second call returns `"authenticated": true`. Set `MOCK_FINGERPRINT_REPEAT=False` in `.env` and restart to make every scan a different finger, which is rejected. Enrolled users are kept in memory, so they are lost on restart.
 
-- [x] Project structure
-- [x] Configuration management
-- [ ] Mock sensor module (AS608 + Pi Camera)
-- [ ] Fuzzy extractor implementation
-- [ ] Circom ZK circuit
-- [ ] Solidity contract
-- [ ] Flask API with all endpoints
-- [ ] End-to-end testing
-- [ ] Hardware integration (when hardware arrives)
+## Tests
 
-## Production Readiness
+```bash
+python -m pytest                              # 61 backend tests
 
-This codebase is built with production standards:
-- Type hints throughout
-- Comprehensive error handling
-- Logging and monitoring
-- Unit and integration tests
-- Configuration management
-- Security best practices
+cd contracts                                  # 11 contract tests, needs Node 22
+npm ci --legacy-peer-deps
+npm test
+```
 
-## Hardware Integration (Future)
+## Project layout
 
-When hardware arrives (Raspberry Pi 4, AS608, Pi Camera):
+```
+backend/api/         Flask app and routes
+backend/crypto/      Fuzzy commitment and circuit input preparation
+backend/sensor/      Sensor interfaces and simulated sensors
+backend/blockchain/  web3.py connector
+circuits/            Circom circuits and proof files
+contracts/           Solidity contracts, tests and deploy script
+tests/               Backend tests
+```
 
-1. Set `USE_REAL_SENSOR=True` in `.env`
-2. Install hardware drivers
-3. Update sensor module with real implementations
-4. No other code changes needed
+## Known limitations
 
-## License
+These need fixing before the project could protect anyone's identity:
 
-MIT - Graduation Project
+- **The circuit is not private.** Its biometric input is a public signal, so it appears in the proof data. It must become a private input, with a proper hash such as Poseidon in place of the placeholder formula.
+- **Proofs can be reused.** The contract's nonce is not part of the proof, so someone who sees a valid proof can resubmit it with the next nonce.
+- **No error correction.** Real scans of the same finger differ slightly, and even one changed bit is rejected. This needs a code such as BCH or Reed-Solomon.
+- **The enroll response includes the derived key.** That helps when debugging and must be removed for real use.
+
+## Keys and secrets
+
+Keys are read from `.env`, which git ignores. Use a throwaway testnet wallet, and never commit a real key.
+
+## Team
+
+Graduation project by a team of three at MAHE Dubai, including [Nikesh Singh](https://github.com/Nik-sh04).
